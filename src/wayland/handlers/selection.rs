@@ -52,8 +52,13 @@ impl SelectionHandler for State {
             if let Err(err) = xwm.new_selection(target, None) {
                 warn!(?err, "Failed to clear Xwayland selection.");
             }
-            xstate.clipboard_selection_dirty = None;
-            xstate.primary_selection_dirty = None;
+            // Only drop the pending Xwayland update for this buffer. Wiping
+            // both flags made a PRIMARY clear discard a CLIPBOARD that an
+            // X11 client had not seen yet, and the other way around.
+            match target {
+                SelectionTarget::Clipboard => xstate.clipboard_selection_dirty = None,
+                SelectionTarget::Primary => xstate.primary_selection_dirty = None,
+            }
         }
     }
 
