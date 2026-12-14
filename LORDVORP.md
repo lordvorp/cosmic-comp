@@ -10,7 +10,7 @@ This file is the change list for the local COSMIC checkouts on 2026-12-13.
 |------|--------------|------------------|------------------|
 | cosmic-comp | https://github.com/pop-os/cosmic-comp | `5035d8af` `fix: include cosmic-comp-ipc in Nix crane src` | `master` |
 | xdg-desktop-portal-cosmic | https://github.com/pop-os/xdg-desktop-portal-cosmic | `23c4aac` `fix: screenshot in clipboard lost when unplugging display (#416)` | `master` |
-| xdg-desktop-portal | https://github.com/flatpak/xdg-desktop-portal | `ee298d18` `doc: Fix missing and ambiguous member references` | `main` |
+| xdg-desktop-portal | https://github.com/flatpak/xdg-desktop-portal | local `main` is `ee298d18` `doc: Fix missing and ambiguous member references` | `main` stays the packaging delta |
 
 Pop noble's packaged compositor candidate at this sync is `aef7e8ba`, 17 commits behind pop-os `master`. This checkout follows git `master`, which is the newer source.
 
@@ -18,9 +18,11 @@ The previous lordvorp default branches were the October integration stacks, not 
 
 - cosmic-comp `lordvorp/master` was `db60792d`
 - xdg-desktop-portal-cosmic `lordvorp/master` was `0d04533`
-- xdg-desktop-portal `lordvorp/main` was `4c0548de` (the unofficial 1.21.1 debian delta)
+- xdg-desktop-portal `lordvorp/main` is `4c0548de` (the unofficial 1.21.1 debian delta)
 
-Those tips stay reachable as `archive/lordvorp-master-db60792`, `archive/lordvorp-master-0d04533`, and `archive/lordvorp-main-4c0548de`.
+The compositor and cosmic-portal default branches now match pop-os `master`. The old tips stay reachable as `archive/lordvorp-master-db60792` and `archive/lordvorp-master-0d04533`.
+
+`lordvorp/xdg-desktop-portal` is not a source mirror. It is only the `debian/` delta for the Deskflow 1.21.1 test package. A push of flatpak `main` was rejected because that remote does not contain the upstream history. `main` there is unchanged at `4c0548de`, and the same commit is also tagged on `archive/lordvorp-main-4c0548de`. The local checkout's `main` is flatpak upstream `ee298d18`. Pop's installed package remains 1.18.4.
 
 ## What this working tree adds
 
