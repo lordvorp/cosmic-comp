@@ -1,79 +1,57 @@
 # lordvorp COSMIC mirror
 
-This file is the change list for the local COSMIC checkouts on 2026-12-13.
+Change list for the local COSMIC checkouts on 2026-12-17.
 
-`master` on each fork is stock upstream. Local changes sit on named branches, so a compare against `master` is the whole delta.
+`master` on the compositor and cosmic-portal forks is stock pop-os. The working branch on each checkout is `local`. Compare `master...local` for the whole delta.
 
 ## Stock bases
 
-| Repo | Stock remote | Stock branch tip | lordvorp default |
-|------|--------------|------------------|------------------|
-| cosmic-comp | https://github.com/pop-os/cosmic-comp | `5035d8af` `fix: include cosmic-comp-ipc in Nix crane src` | `master` |
-| xdg-desktop-portal-cosmic | https://github.com/pop-os/xdg-desktop-portal-cosmic | `23c4aac` `fix: screenshot in clipboard lost when unplugging display (#416)` | `master` |
-| xdg-desktop-portal | https://github.com/flatpak/xdg-desktop-portal | `ee298d18` `doc: Fix missing and ambiguous member references` | `main` |
+| Repo | Stock tip | Working branch |
+|------|-----------|----------------|
+| cosmic-comp | pop-os `d7792657` `fix(shell): don't fullscreen the other windows of a stack (#3202)` | `local`, 6 commits ahead |
+| xdg-desktop-portal-cosmic | pop-os `23c4aac` `fix: screenshot in clipboard lost when unplugging display (#416)` | `local`, 3 commits ahead |
+| xdg-desktop-portal | flatpak `ee298d18`. lordvorp `main` stays the 1.21.1 debian delta `4c0548de` | installed binary is already 1.21.1 |
+| cosmic-files | pop-os `6f249f9` `Preserve original filenames when moving files out of trash (#2157)` | `local`, 1 commit ahead |
 
-Pop noble's packaged compositor candidate at this sync is `aef7e8ba`, 17 commits behind pop-os `master`. This checkout follows git `master`, which is the newer source.
+InputCapture is not in pop-os `master`. Pop noble's compositor package candidate is `93efbab6`, which is inside this git `master` and a few commits behind the tip.
 
-The previous lordvorp default branches were the October integration stacks, not stock:
+## cosmic-comp `local`
 
-- cosmic-comp `lordvorp/master` was `db60792d`
-- xdg-desktop-portal-cosmic `lordvorp/master` was `0d04533`
-- xdg-desktop-portal `lordvorp/main` was `4c0548de` (the unofficial 1.21.1 debian delta)
+| Commit | What |
+|--------|------|
+| resize cursor, keep | Keep the resize cursor for the whole border drag, including corners |
+| resize cursor, restore | Put the resize cursor back when the drag ends and the pointer is still on the border |
+| InputCapture | EIS receiver, zones, barriers, enable/disable/release, and hide the cursor while capture is active |
+| InputCapture tests | Session and barrier regressions |
+| Xwayland selection | Clearing one Xwayland selection drops only that buffer's dirty flag |
+| Touchpad companion | `DisableOnExternalMouse` covers the touchpad and the sibling relative "Mouse" node in the same libinput group |
 
-Those tips stay reachable as `archive/lordvorp-master-db60792`, `archive/lordvorp-master-0d04533`, and `archive/lordvorp-main-4c0548de`.
+The touchpad config on this machine is already `DisableOnExternalMouse`. Disable-while-typing stays on and is not this fix. The sibling node is what still moves the pointer while touch-typing.
 
-## What this working tree adds
+One conflict was merged by hand: `src/dbus/mod.rs` keeps upstream Xwayland EI access (`ei_sender`, `xwayland_ei_access_dialog`) and adds the InputCapture sender, owner check, and signals beside it.
 
-Branch: `disable-touchpad-on-mouse`
+## xdg-desktop-portal-cosmic `local`
 
-Base: pop-os cosmic-comp `5035d8af`
+| Commit | What |
+|--------|------|
+| InputCapture + Clipboard | Portal InputCapture and Clipboard through ext-data-control. `cosmic.portal` advertises both interfaces |
+| Tests | Clipboard gates and mime hardening |
+| Access dialog | Denied dialogs still fill `always_allow: false`, which the confirmation result requires |
 
-One behavior change, reapplied from the 2026-10-15 patch:
+`Start` reports clipboard only when the session asked for it and the backend is up.
 
-**Fix.** Built-in Dell/Synaptics clickpads expose two kernel nodes in one libinput group: the touchpad itself, and a sibling relative "Mouse" node. `disable-while-typing` mutes the touchpad node. The sibling node keeps moving and clicking while touch-typing. Stock `TouchpadOverride` only has `None` and `ForceDisable`, and `ForceDisable` only covers devices with a tap-finger count. The sibling node is outside that check.
+## xdg-desktop-portal frontend
 
-This branch adds `TouchpadOverride::DisableOnExternalMouse` and applies it to the touchpad and every other node in that touchpad's libinput group.
+Pop's package is still 1.18.4 and is apt-held. `/usr/libexec/xdg-desktop-portal` is the 2026-10-07 build of upstream 1.21.1, which is the release that offers Clipboard on InputCapture sessions. flatpak `main` has not moved since the last sync. This install leaves that binary in place.
 
-- If the node supports libinput `DISABLED_ON_EXTERNAL_MOUSE`, use that mode.
-- If it does not, disable the node outright while an external pointer is present, and enable it again when that pointer is gone.
-- Pointers outside the touchpad group, including the USB mouse, stay untouched.
-- Plugging or unplugging a mouse reapplies every device, so the sibling node follows the mouse.
+## cosmic-files `local`
 
-Sheila's config already selects this mode:
+After a cut selection is fully moved, the cut clipboard is cleared so a later paste does not retry deleted paths. That behavior is not in pop-os `6f249f9`.
 
-`~/.config/cosmic/com.system76.CosmicComp/v1/input_touchpad_override` = `DisableOnExternalMouse`
+## Left off
 
-`disable-while-typing` stays on in `input_touchpad`. It is not the fix. The sibling node is.
+PRIMARY / middle-click selection sharing stays closed. It was reverted on purpose and is not part of this install.
 
-Files:
+## Install
 
-| File | Change |
-|------|--------|
-| `cosmic-comp-config/src/input.rs` | Add `DisableOnExternalMouse` |
-| `src/config/touchpad_policy.rs` | Decide the send-events state for touchpad, companion, and unrelated devices |
-| `src/config/mod.rs` | Apply that state, and recompute it for every device |
-| `src/backend/kms/mod.rs` | Reapply input after a device is added or removed |
-
-xdg-desktop-portal-cosmic and xdg-desktop-portal have no local behavior patch on this install. Their working trees are the stock tips above.
-
-## Deferred local patches
-
-These were asked for earlier. They stay on their old branches and are not in this install.
-
-| Patch | Where it still lives | Why it is off this install |
-|-------|----------------------|----------------------------|
-| InputCapture D-Bus, cursor hide while captured, InputCapture tests | cosmic-comp `inputcapture-clipboard`, `inputcapture-on-41497b42`, `hide-cursor-during-input-capture`, `pr-2853` | Deskflow is parked |
-| Portal InputCapture and Clipboard via ext-data-control | xdg-desktop-portal-cosmic `inputcapture-clipboard`, `inputcapture-on-4902f57`, `pr-369` | Deskflow is parked |
-| Xwayland selection dirty-flag fix | cosmic-comp `inputcapture-clipboard` (`e18e668c`) and the old integration branch | Part of the Deskflow clipboard stack |
-| Resize-cursor border drag, including corner handling | cosmic-comp `resize-cursor` (`db2db0b8`, `10ebfd13`) | Usable without it for now |
-| PRIMARY / middle-click selection work | cosmic-comp and portal `primary-selection-closed` branches | Closed earlier; not requested now |
-| xdg-desktop-portal frontend 1.21.1, Clipboard version bump | local `packaging-1.21.1-lordvorp`; installed binary is the 2026-10-07 overwrite of `/usr/libexec/xdg-desktop-portal` | Needed for Deskflow InputCapture clipboard, not for the touchpad fix. Pop's package is still 1.18.4 |
-| cosmic-files clear cut clipboard after a completed move | cosmic-files `fix/clear-cut-clipboard-after-move` `60c619d` | Known cut/paste-and-move bug. Left as-is. pop-os cosmic-files `master` has since moved `f120c0c` → `6f249f9` |
-
-## Install shape
-
-The compositor binary is this branch, built on cypher in the noble/glibc 2.39 container, then copied back to sheila.
-
-The COSMIC portal binary is stock `23c4aac`, built the same way.
-
-`cosmic-comp` takes effect after reboot. The running compositor keeps the old inode until then.
+Built on cypher in `cypher-noble-build` (Ubuntu noble, glibc 2.39), copied back, and installed over the held packages. The running compositor keeps the previous inode until reboot.
